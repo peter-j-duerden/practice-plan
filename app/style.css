@@ -93,6 +93,21 @@ select { min-height: 44px; padding: 8px 10px; font: inherit; color: inherit; bac
 .song-body textarea, .song-body input { font-weight: 400; }
 .song-body input { width: 100%; min-height: 44px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; }
 
+#view-listen { max-width: 40rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.modes { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0; }
+.modes label, .choices label, #mic-choice { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.heard { min-height: 13rem; margin: 16px 0; padding: 24px 0; border: solid var(--line); border-width: 1px 0; }
+#heard-main { margin: 0; font: 2.5rem/1.2 var(--serif); font-variant-numeric: lining-nums; }
+.heard.good #heard-main { color: var(--teal); }
+.heard.off #heard-main { color: var(--amber); }
+#heard-notes { margin: 12px 0 0; padding: 0; list-style: none; }
+#heard-notes li { margin-top: 6px; }
+#needle { position: relative; height: 40px; margin: 20px 0 8px; border-bottom: 2px solid var(--edge); background: linear-gradient(var(--teal), var(--teal)) center / 10% 100% no-repeat; background-color: var(--panel); }
+#needle span { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 4px; margin-left: -2px; background: var(--text); }
+#mic { max-width: 14rem; }
+
 .metronome { max-width: 34rem; }
 .bpm { margin: 8px 0; color: var(--muted); }
 #bpm { font: 5rem/1.1 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: var(--text); }
@@ -211,9 +226,13 @@ dialog .actions { justify-content: flex-end; }
   #strip button { border-radius: 6px; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 460px) {
   nav { gap: 0; }
   nav a { padding: 0 2px; font-size: 0.875rem; }
+}
+@media (max-width: 340px) {
+  nav { flex-wrap: wrap; }
+  nav a { flex-basis: 30%; }
 }
 
 /* The whole week on one landscape A4 page. */

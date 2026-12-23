@@ -10,6 +10,8 @@ Plain HTML, CSS and JavaScript with no build step.
   Guitar lesson, project song. Sunday for fun. Add your own items to any day, and run a day with the session timer.
 - **Lessons:** a checklist for each Justin Guitar module. The plan shows the next one to do.
 - **Songs:** the Time Flies book and your own, each with a status, notes and a link.
+- **Listen:** a tuner, a chord check and a one-minute changes counter, using the microphone. The sound stays on the device
+  (`app/hearing.js`, tested on simulated strums from `tests/strings.js`).
 - **Metronome:** with tap tempo, and a log of the speeds reached.
 - **Progress:** a weekly target, weeks in a row, practice time and a calendar.
 

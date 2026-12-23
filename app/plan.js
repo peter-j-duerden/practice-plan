@@ -155,6 +155,16 @@ export function readModule(place) {
   return grade ? { grade: Number(grade), module: Number(module) } : null;
 }
 
+/** One-minute change scores for each pair of chords: best, latest and how many goes, most recent first. */
+export function changeScores(state) {
+  const pairs = new Map();
+  for (const go of Object.values(state.changes ?? {}).sort((a, b) => a.at.localeCompare(b.at))) {
+    const seen = pairs.get(go.pair) ?? { pair: go.pair, best: 0, goes: 0 };
+    pairs.set(go.pair, { ...seen, best: Math.max(seen.best, go.count), goes: seen.goes + 1, last: go });
+  }
+  return [...pairs.values()].sort((a, b) => b.last.at.localeCompare(a.last.at));
+}
+
 /** Clears a week's ticks and notes. Phase and songs stay. */
 export function resetWeek(state, weekKey) {
   const week = state.weeks[weekKey];
@@ -186,6 +196,9 @@ export function cleanState(raw) {
   const entries = (map, keep, shape) => (typeof map === "object" && map !== null
     ? Object.fromEntries(Object.entries(map).filter(([, v]) => v && keep(v)).map(([k, v]) => [k, shape(v)])) : {});
   const state = { app: "practice-plan", weeks };
+  // Kept as they are, so a tab running an older version can't wipe what a newer one has added.
+  const known = ["app", "weeks", "songs", "items", "tempos", "lessons", "changes"];
+  for (const key of Object.keys(raw)) if (!known.includes(key)) state[key] = raw[key];
   const songs = entries(raw.songs, (v) => typeof v === "object", (v) => ({
     ...(isText(v.title) && { title: v.title }),
     ...(Object.hasOwn(SONG_STATUSES, v.status) && { status: v.status }),
@@ -202,6 +215,9 @@ export function cleanState(raw) {
   const tempos = entries(raw.tempos, (v) => isText(v.what) && isText(v.at) && Number.isFinite(v.bpm),
     (v) => ({ what: v.what, bpm: v.bpm, at: v.at }));
   if (Object.keys(songs).length) state.songs = songs;
+  const changes = entries(raw.changes, (v) => isText(v.pair) && isText(v.at) && Number.isInteger(v.count),
+    (v) => ({ pair: v.pair, count: v.count, at: v.at }));
+  if (Object.keys(changes).length) state.changes = changes;
   if (Object.keys(lessons).length) state.lessons = lessons;
   if (Object.keys(items).length) state.items = items;
   if (Object.keys(tempos).length) state.tempos = tempos;
@@ -226,7 +242,7 @@ export function mergeStates(base, mine, theirs) {
 }
 
 // Collections are merged entry by entry even when one side has none. Other missing things were removed.
-const COLLECTIONS = new Set(["state", "weeks", "ticks", "lessons", "songs", "items", "tempos", "days"]);
+const COLLECTIONS = new Set(["state", "weeks", "ticks", "lessons", "songs", "items", "tempos", "changes", "days"]);
 const isCollection = (key) => COLLECTIONS.has(key) || /^\d{4}-\d{2}-\d{2}$/.test(key);
 
 function mergeValue(key, b, m, t) {

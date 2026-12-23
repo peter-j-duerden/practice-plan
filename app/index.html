@@ -19,6 +19,7 @@
     <a id="to-plan" href="#plan">Plan</a>
     <a id="to-lessons" href="#lessons">Lessons</a>
     <a id="to-songs" href="#songs">Songs</a>
+    <a id="to-listen" href="#listen">Listen</a>
     <a id="to-metronome" href="#metronome">Metronome</a>
     <a id="to-progress" href="#progress">Progress</a>
   </nav>
@@ -127,6 +128,43 @@
     <button>Add song</button>
   </form>
   <div id="song-list"></div>
+</section>
+
+<section id="view-listen" class="view">
+  <h2>Listen</h2>
+  <fieldset class="modes">
+    <legend class="unseen">What to listen for</legend>
+    <label><input type="radio" name="mode" value="tuner" checked> Tuner</label>
+    <label><input type="radio" name="mode" value="chord"> Chord check</label>
+    <label><input type="radio" name="mode" value="changes"> One-minute changes</label>
+  </fieldset>
+
+  <div class="choices">
+    <label data-mode="tuner">String <select id="tuner-string"><option value="">Any</option></select></label>
+    <label data-mode="chord">Chord <select id="chord"></select></label>
+    <label data-mode="changes">From <select id="chord-a"></select></label>
+    <label data-mode="changes">to <select id="chord-b"></select></label>
+    <label data-mode="chord changes">Capo <select id="capo"></select></label>
+  </div>
+
+  <div id="heard" class="heard" role="status">
+    <p id="heard-main"></p>
+    <div id="needle" hidden><span></span></div>
+    <ul id="heard-notes"></ul>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="listen-toggle" class="primary">Start listening</button>
+    <label id="mic-choice" hidden>Input <select id="mic"></select></label>
+  </div>
+  <p id="listen-help" class="hint"></p>
+  <p class="hint">The sound is checked on this device. It isn't recorded or sent anywhere.</p>
+
+  <div data-mode="changes">
+    <h3>My best changes</h3>
+    <p id="changes-empty" class="hint">Your scores will be kept here.</p>
+    <ul id="changes-list" class="rows"></ul>
+  </div>
 </section>
 
 <section id="view-metronome" class="view">

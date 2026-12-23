@@ -7,11 +7,12 @@ import { startSync } from "./sync.js";
 import { startTimer } from "./timer.js";
 import { startMetronome } from "./metronome.js";
 import { startLessons } from "./lessons.js";
+import { startListen } from "./listen.js";
 import { startSongs } from "./songs.js";
 import { startProgress } from "./progress.js";
 
 const STORE = "practice-plan";
-const VIEWS = ["plan", "lessons", "songs", "metronome", "progress"];
+const VIEWS = ["plan", "lessons", "songs", "listen", "metronome", "progress"];
 
 const CARRIED = ["anchor", "project"];
 
@@ -179,7 +180,8 @@ function renderView() {
     $(`view-${name}`).classList.toggle("current", name === view());
     $(`to-${name}`).toggleAttribute("aria-current", name === view());
   }
-  ({ lessons, songs, metronome, progress })[view()]?.render();
+  if (view() !== "listen") listen.stop();
+  ({ lessons, listen, songs, metronome, progress })[view()]?.render();
 }
 
 function goTo(date) {
@@ -301,6 +303,7 @@ const songs = startSongs({ ...shared, choose: (field, title) => {
   render();
 } });
 const lessons = startLessons({ ...shared, changed: render });
+const listen = startListen(shared);
 const metronome = startMetronome(shared);
 const progress = startProgress(shared);
 timer = startTimer({
