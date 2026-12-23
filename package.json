@@ -1,0 +1,10 @@
+{
+  "name": "practice-plan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes @azure/static-web-apps-cli start app",
+    "test": "node --test"
+  }
+}

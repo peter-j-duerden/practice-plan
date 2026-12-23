@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice Plan: guitar</title>
+  <meta name="description" content="A weekly guitar practice plan with tick boxes.">
+  <meta name="theme-color" content="#1b1813">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Practice Plan</h1>
+  <div class="weeknav">
+    <button type="button" id="now" hidden>This week</button>
+    <button type="button" id="prev" aria-label="Previous week">←</button>
+    <span id="week" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next week">→</button>
+  </div>
+</header>
+
+<main>
+  <div class="progress">
+    <progress id="bar" aria-labelledby="total"></progress>
+    <span id="total"></span>
+  </div>
+  <div id="strip" role="group" aria-label="Choose a day"></div>
+
+  <div class="columns">
+    <div id="days"></div>
+
+    <div class="setup">
+      <fieldset class="phases">
+        <legend>Current course</legend>
+        <label><input type="radio" name="phase" id="phase1"> <span><b>Phase 1:</b> Tone Toolkit</span></label>
+        <label><input type="radio" name="phase" id="phase2"> <span><b>Phase 2:</b> Blues Lead</span></label>
+        <p class="hint">Move to Phase 2 when the Toolkit is finished. After that, decide whether Kirklees Guitar Academy is worth adding.</p>
+      </fieldset>
+
+      <div class="field">
+        <label for="anchor">Anchor song</label>
+        <input id="anchor" list="songs" autocomplete="off" aria-describedby="anchor-help anchor-hint">
+        <p class="hint" id="anchor-help">One you nearly know, played start to finish.</p>
+        <p class="hint warn" id="anchor-hint" hidden>Not in the Time Flies book.</p>
+      </div>
+      <div class="field">
+        <label for="project">Project song</label>
+        <input id="project" list="songs" autocomplete="off" aria-describedby="project-help project-hint">
+        <p class="hint" id="project-help">New ground, worked out bar by bar.</p>
+        <p class="hint warn" id="project-hint" hidden>Not in the Time Flies book.</p>
+      </div>
+      <datalist id="songs"></datalist>
+
+      <div class="field" role="group" aria-labelledby="theory-label">
+        <span class="label" id="theory-label">Theory, away from the guitar</span>
+        <div id="theory"></div>
+        <p class="hint">Optional: 10 minutes in the Justin Guitar Music Theory app, 3 or 4 times a week.</p>
+      </div>
+
+      <div class="field">
+        <label for="notes">Notes for this week</label>
+        <textarea id="notes" rows="5"></textarea>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p id="message" role="status"></p>
+  <div class="actions">
+    <button type="button" id="print">Print week</button>
+    <button type="button" id="backup">Save backup</button>
+    <button type="button" id="restore">Restore backup</button>
+    <button type="button" id="reset">Reset week</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="hint">Your progress is saved in this browser only. Use a backup to move it to another device.</p>
+</footer>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="ok" id="confirm-ok" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
