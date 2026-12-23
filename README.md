@@ -1,6 +1,8 @@
 # Practice Plan
 
-A weekly guitar practice plan with tick boxes: https://salmon-flower-0f927300f.4.azurestaticapps.net
+A weekly guitar practice plan with tick boxes: https://peter-j-duerden.github.io/practice-plan/
+
+That address is the page in `redirect/`, which forwards to the app at https://salmon-flower-0f927300f.4.azurestaticapps.net
 
 Plain HTML, CSS and JavaScript with no build step.
 

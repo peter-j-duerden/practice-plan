@@ -1,4 +1,4 @@
-name: Publish
+name: Publish the forwarding page
 on:
   push:
     branches: [main]
@@ -22,6 +22,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app
+          path: redirect
       - id: deploy
         uses: actions/deploy-pages@v4
