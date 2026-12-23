@@ -1,12 +1,16 @@
 import {
   DAYS, THEORY_SLOTS, BOOK_SONGS, isInBook, blocksFor, dayMinutes, tickId, dateKey, addDays, dayIndex,
-  mondayOf, settingsFor, progressFor, resetWeek, parseState, emptyState,
+  mondayOf, settingsFor, progressFor, resetWeek, parseState, emptyState, finishedLessons,
 } from "./plan.js";
+import { startSync } from "./sync.js";
 
 const STORE = "practice-plan";
 const $ = (id) => document.getElementById(id);
 
+const CARRIED = ["place", "lesson", "anchor", "project"];
+
 let state = load();
+let sync;
 let today = new Date();
 let monday = mondayOf(today);
 let selected = dayIndex(today);
@@ -21,6 +25,11 @@ function load() {
 }
 
 function save() {
+  store();
+  sync?.changed();
+}
+
+function store() {
   try {
     localStorage.setItem(STORE, JSON.stringify(state));
   } catch {
@@ -108,7 +117,30 @@ function renderProgress() {
   $("bar").value = progress.done;
 }
 
+function renderFinished() {
+  const lessons = finishedLessons(state);
+  $("finished").hidden = !lessons.length;
+  $("finished-count").textContent = `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"} finished`;
+  $("finished-list").replaceChildren(...lessons.map(({ weekKey: key, id, title, place, date }) => {
+    const remove = el("button", { type: "button", textContent: "Remove" });
+    remove.setAttribute("aria-label", `Remove ${title}`);
+    remove.addEventListener("click", () => {
+      delete state.weeks[key].finished[id];
+      save();
+      renderFinished();
+    });
+    const when = new Date(`${date}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return el("li", {}, el("span", {}, title, el("span", { className: "hint", textContent: [place, when].filter(Boolean).join(", ") })), remove);
+  }));
+}
+
+// Leaves a box alone when it already matches, so the cursor doesn't jump while typing.
+function setValue(id, value) {
+  if ($(id).value !== value) $(id).value = value;
+}
+
 function renderHints(settings) {
+  $("finish").disabled = !settings.lesson.trim();
   for (const field of ["anchor", "project"]) {
     $(`${field}-hint`).hidden = !settings[field].trim() || isInBook(settings[field]);
   }
@@ -121,15 +153,15 @@ function render() {
   $("now").hidden = thisWeek;
   $("phase1").checked = settings.phase === 1;
   $("phase2").checked = settings.phase === 2;
-  $("anchor").value = settings.anchor;
-  $("project").value = settings.project;
-  $("notes").value = state.weeks[weekKey()]?.notes ?? "";
+  for (const field of CARRIED) setValue(field, settings[field]);
+  setValue("notes", state.weeks[weekKey()]?.notes ?? "");
   $("theory").replaceChildren(...Array.from({ length: THEORY_SLOTS }, (_, i) => {
     const box = checkbox(`theory:${i}`);
     box.setAttribute("aria-label", `Theory session ${i + 1}`);
     return box;
   }));
   renderHints(settings);
+  renderFinished();
   renderStrip();
   renderDays();
   renderProgress();
@@ -164,7 +196,7 @@ for (const phase of [1, 2]) {
     renderProgress();
   });
 }
-for (const field of ["anchor", "project"]) {
+for (const field of CARRIED) {
   $(field).addEventListener("input", () => {
     week()[field] = $(field).value;
     save();
@@ -172,11 +204,20 @@ for (const field of ["anchor", "project"]) {
     renderHints(settingsFor(state, weekKey()));
   });
 }
+$("finish").addEventListener("click", () => {
+  const { lesson, place } = settingsFor(state, weekKey());
+  (week().finished ??= {})[crypto.randomUUID()] = { title: lesson.trim(), place: place.trim(), date: dateKey(new Date()) };
+  week().lesson = "";
+  save();
+  render();
+  $("lesson").focus();
+  say(`Finished: ${lesson.trim()}. Type the next lesson when you're ready.`);
+});
 $("notes").addEventListener("input", () => { week().notes = $("notes").value; save(); });
 
 $("print").addEventListener("click", () => window.print());
 $("reset").addEventListener("click", () =>
-  confirmWith("Reset week", `This clears the ticks and notes for the ${$("week").textContent.replace("Week", "week")}. Your phase, songs and other weeks stay.`, () => {
+  confirmWith("Reset week", `This clears the ticks and notes for the ${$("week").textContent.replace("Week", "week")}. Your phase, songs, finished lessons and other weeks stay.`, () => {
     resetWeek(state, weekKey());
     save();
     render();
@@ -199,7 +240,7 @@ $("file").addEventListener("change", async () => {
     say("That file isn't a Practice Plan backup. Nothing was changed.");
     return;
   }
-  confirmWith("Restore backup", "This replaces everything saved in this browser with the contents of the backup.", () => {
+  confirmWith("Restore backup", "This replaces your whole plan, on every device you're signed in on, with the contents of the backup.", () => {
     state = incoming;
     save();
     render();
@@ -225,3 +266,11 @@ document.addEventListener("visibilitychange", () => {
 $("songs").append(...BOOK_SONGS.map((value) => el("option", { value })));
 navigator.storage?.persist?.().catch(() => {});
 render();
+
+sync = startSync({
+  get: () => state,
+  set: (merged) => { state = merged; store(); render(); },
+  show: ({ text, link, href }) => {
+    $("account").replaceChildren(text, ...(link ? [" ", el("a", { href, textContent: link })] : []));
+  },
+});

@@ -23,6 +23,8 @@
   </div>
 </header>
 
+<p id="account" role="status"></p>
+
 <main>
   <div class="progress">
     <progress id="bar" aria-labelledby="total"></progress>
@@ -40,6 +42,20 @@
         <label><input type="radio" name="phase" id="phase2"> <span><b>Phase 2:</b> Blues Lead</span></label>
         <p class="hint">Move to Phase 2 when the Toolkit is finished. After that, decide whether Kirklees Guitar Academy is worth adding.</p>
       </fieldset>
+
+      <div class="field">
+        <label for="place">Justin Guitar: where I am</label>
+        <input id="place" autocomplete="off" placeholder="Grade 2, Module 9">
+      </div>
+      <div class="field">
+        <label for="lesson">Current lesson</label>
+        <input id="lesson" autocomplete="off">
+        <button type="button" id="finish">Lesson finished</button>
+        <details id="finished" hidden>
+          <summary id="finished-count"></summary>
+          <ul id="finished-list"></ul>
+        </details>
+      </div>
 
       <div class="field">
         <label for="anchor">Anchor song</label>
@@ -78,7 +94,7 @@
     <button type="button" id="reset">Reset week</button>
     <input type="file" id="file" accept=".json,application/json" hidden>
   </div>
-  <p class="hint">Your progress is saved in this browser only. Use a backup to move it to another device.</p>
+  <p class="hint">Signed in, your plan is saved to your account and is the same on every device. Signed out, it is saved in this browser only.</p>
 </footer>
 
 <dialog id="confirm" aria-labelledby="confirm-title">

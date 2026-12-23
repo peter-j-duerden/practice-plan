@@ -9,7 +9,7 @@ test("phase 2 only swaps the Toolkit for the blues course", () => {
     assert.deepEqual(ids(day, 1), ["warmup", "tone", "anchor"]);
     assert.deepEqual(ids(day, 2), ["warmup", "blues", "anchor"]);
   }
-  for (const day of [1, 3, 5]) assert.deepEqual(ids(day, 1), ["warmup", "project"]);
+  for (const day of [1, 3, 5]) assert.deepEqual(ids(day, 1), ["warmup", "lesson", "project"]);
   assert.deepEqual(ids(1, 1), ids(1, 2));
   assert.deepEqual(ids(6, 2), ["fun"]);
 });
@@ -33,7 +33,7 @@ test("progress counts required blocks, not optional theory; reset keeps songs", 
   const state = p.emptyState();
   state.weeks["2026-12-21"] = { anchor: "Lyla", notes: "x", ticks: { "0:warmup": true, "6:fun": true, "theory:0": true } };
   const progress = p.progressFor(state, "2026-12-21");
-  assert.deepEqual([progress.done, progress.total], [2, 16]);
+  assert.deepEqual([progress.done, progress.total], [2, 19]);
   p.resetWeek(state, "2026-12-21");
   assert.deepEqual(state.weeks["2026-12-21"], { anchor: "Lyla" });
 });

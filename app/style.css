@@ -39,6 +39,11 @@ h1 { font-size: 1.75rem; }
 .weeknav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #week { min-width: 14.5rem; text-align: center; }
 
+#account { margin: 0 0 12px; font-size: 0.875rem; color: var(--muted); }
+#account:empty { display: none; }
+a { color: var(--amber); text-underline-offset: 3px; }
+button:disabled { opacity: 0.5; cursor: default; }
+
 .progress { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 progress { flex: 1; min-width: 0; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--line); }
 progress::-webkit-progress-bar { background: var(--line); }
@@ -92,6 +97,13 @@ input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--
   background: var(--panel); border: 1px solid var(--edge); border-radius: 8px;
 }
 textarea { resize: vertical; display: block; }
+#finish { margin-top: 8px; }
+#finished { margin-top: 10px; }
+#finished summary { cursor: pointer; padding: 6px 0; color: var(--teal); }
+#finished ul { list-style: none; margin: 0; padding: 0; }
+#finished li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#finished .hint { display: block; margin: 0; }
+#finished button { font-size: 0.875rem; padding: 4px 10px; }
 #theory { display: flex; gap: 14px; }
 .hint { margin: 6px 0 0; font-size: 0.875rem; color: var(--muted); }
 .warn { color: var(--amber); }
@@ -120,10 +132,10 @@ dialog .actions { justify-content: flex-end; }
 @page { size: A4 landscape; margin: 10mm; }
 @media print {
   :root { --ground: #fff; --panel: #fff; --line: #bbb; --edge: #555; --text: #000; --muted: #444; --teal: #000; --amber: #000; color-scheme: light; }
-  body { max-width: none; padding: 0; font-size: 9.5pt; line-height: 1.35; }
+  body { max-width: none; padding: 0; font-size: 9pt; line-height: 1.25; }
   header { padding: 0 0 4mm; }
   h1 { font-size: 16pt; }
-  .weeknav button, .progress, #strip, footer, .setup .hint, dialog { display: none !important; }
+  .weeknav button, .progress, #strip, #account, footer, .setup .hint, dialog { display: none !important; }
   #week { font-size: 12pt; text-align: right; }
   .columns { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5mm; margin: 0; }
   #days { display: contents; } /* so the notes take the eighth cell, after Sunday */
@@ -131,15 +143,15 @@ dialog .actions { justify-content: flex-end; }
   .day h2 { font-size: 13pt; }
   .day .date { font-size: 9.5pt; }
   .length { margin: 0 0 1.5mm; }
-  .block { padding: 1.8mm 0; gap: 2.5mm; grid-template-columns: auto minmax(0, 1fr); }
-  .block .time { grid-column: 2; line-height: 1.2; margin-top: -2mm; }
-  .what strong { font-size: 10pt; }
-  .detail { font-size: 8.5pt; }
+  .block { padding: 1.5mm 0; gap: 2.5mm; }
+  .block .time { font-size: 8pt; line-height: 1.5; }
+  .what strong { font-size: 9.5pt; }
+  .detail { font-size: 8pt; }
   .block:has(:checked) strong { color: #000; }
   input[type="checkbox"] { width: 5mm; height: 5mm; border-width: 1px; border-radius: 1mm; }
   input[type="checkbox"]:checked { background: none; border-color: #000; }
   input[type="checkbox"]:checked::before { width: 1.4mm; height: 3mm; border-width: 0 2px 2px 0; border-color: #000; margin-top: -0.8mm; }
   .setup { gap: 4mm; }
-  .phases, .field:has(#anchor), .field:has(#project) { display: none; } /* already in the day blocks */
+  .phases, .field:has(#place), .field:has(#lesson), .field:has(#anchor), .field:has(#project) { display: none; } /* already in the day blocks */
   textarea { height: 45mm; min-height: 0; resize: none; }
 }
