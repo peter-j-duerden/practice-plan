@@ -24,7 +24,7 @@ test("songs and phase carry forward but never change earlier weeks", () => {
   const state = p.emptyState();
   state.weeks["2026-12-28"] = { phase: 2, anchor: "Lyla" };
   assert.equal(p.settingsFor(state, "2026-12-21").phase, 1);
-  assert.equal(p.settingsFor(state, "2026-12-21").anchor, "Live Forever");
+  assert.equal(p.settingsFor(state, "2026-12-21").anchor, "Songbird");
   assert.equal(p.settingsFor(state, "2027-01-11").phase, 2);
   assert.equal(p.settingsFor(state, "2027-01-11").anchor, "Lyla");
 });

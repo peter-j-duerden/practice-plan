@@ -15,17 +15,37 @@
 <body>
 <header>
   <h1>Practice Plan</h1>
-  <div class="weeknav">
-    <button type="button" id="now" hidden>This week</button>
-    <button type="button" id="prev" aria-label="Previous week">←</button>
-    <span id="week" aria-live="polite"></span>
-    <button type="button" id="next" aria-label="Next week">→</button>
-  </div>
+  <nav aria-label="Sections">
+    <a id="to-plan" href="#plan">Plan</a>
+    <a id="to-lessons" href="#lessons">Lessons</a>
+    <a id="to-songs" href="#songs">Songs</a>
+    <a id="to-metronome" href="#metronome">Metronome</a>
+    <a id="to-progress" href="#progress">Progress</a>
+  </nav>
 </header>
 
 <p id="account" role="status"></p>
 
+<div id="timer" role="region" aria-label="Practice timer" hidden>
+  <span id="timer-left"></span>
+  <span id="timer-title" aria-live="polite"></span>
+  <div class="actions">
+    <button type="button" id="timer-pause">Pause</button>
+    <button type="button" id="timer-next" class="primary">Done, next</button>
+    <button type="button" id="timer-stop">End session</button>
+  </div>
+</div>
+<p id="timer-done" role="status"></p>
+<button type="button" id="quick-stop">Stop metronome</button>
+
 <main>
+<section id="view-plan" class="view">
+  <div class="weeknav">
+    <button type="button" id="prev" aria-label="Previous week">←</button>
+    <span id="week" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next week">→</button>
+    <button type="button" id="now" hidden>This week</button>
+  </div>
   <div class="progress">
     <progress id="bar" aria-labelledby="total"></progress>
     <span id="total"></span>
@@ -44,20 +64,6 @@
       </fieldset>
 
       <div class="field">
-        <label for="place">Justin Guitar: where I am</label>
-        <input id="place" autocomplete="off" placeholder="Grade 2, Module 9">
-      </div>
-      <div class="field">
-        <label for="lesson">Current lesson</label>
-        <input id="lesson" autocomplete="off">
-        <button type="button" id="finish">Lesson finished</button>
-        <details id="finished" hidden>
-          <summary id="finished-count"></summary>
-          <ul id="finished-list"></ul>
-        </details>
-      </div>
-
-      <div class="field">
         <label for="anchor">Anchor song</label>
         <input id="anchor" list="songs" autocomplete="off" aria-describedby="anchor-help anchor-hint">
         <p class="hint" id="anchor-help">One you nearly know, played start to finish.</p>
@@ -71,6 +77,12 @@
       </div>
       <datalist id="songs"></datalist>
 
+      <div class="field own" role="group" aria-labelledby="own-label">
+        <span class="label" id="own-label">My own practice items</span>
+        <ul id="items" class="rows"></ul>
+        <button type="button" id="add-item">Add a practice item</button>
+      </div>
+
       <div class="field" role="group" aria-labelledby="theory-label">
         <span class="label" id="theory-label">Theory, away from the guitar</span>
         <div id="theory"></div>
@@ -83,6 +95,86 @@
       </div>
     </div>
   </div>
+</section>
+
+<section id="view-lessons" class="view">
+  <h2>Justin Guitar lessons</h2>
+  <div class="module">
+    <label>Grade <select id="grade"></select></label>
+    <label>Module <select id="module"></select></label>
+  </div>
+  <p id="lesson-count" class="lead"></p>
+  <ul id="lesson-list" class="rows"></ul>
+  <button type="button" id="next-module" class="primary" hidden></button>
+  <form id="lesson-form">
+    <label for="lesson-new">Add this module's videos and exercises, one on each line</label>
+    <textarea id="lesson-new" rows="5"></textarea>
+    <button>Add to list</button>
+    <p class="hint">Copy the titles from the module's page in Justin Guitar, in the order you want to do them.</p>
+  </form>
+  <details id="earlier" hidden>
+    <summary>Other modules</summary>
+    <ul id="earlier-list" class="rows"></ul>
+  </details>
+</section>
+
+<section id="view-songs" class="view">
+  <h2>Songs</h2>
+  <p id="song-count" class="lead"></p>
+  <form id="song-form" class="inline">
+    <label for="song-new">Add a song that isn't in the Time Flies book</label>
+    <input id="song-new" autocomplete="off" required>
+    <button>Add song</button>
+  </form>
+  <div id="song-list"></div>
+</section>
+
+<section id="view-metronome" class="view">
+  <h2>Metronome</h2>
+  <div class="metronome">
+    <p class="bpm"><span id="bpm"></span> BPM</p>
+    <div class="dial">
+      <button type="button" id="slower" aria-label="Slower">−</button>
+      <input type="range" id="bpm-slider" min="30" max="240" aria-label="Beats per minute">
+      <button type="button" id="faster" aria-label="Faster">+</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="metronome-toggle" class="primary">Start</button>
+      <button type="button" id="tap">Tap the tempo</button>
+      <label>Beats in a bar
+        <select id="beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select>
+      </label>
+    </div>
+  </div>
+  <h3>Speeds I've reached</h3>
+  <form id="tempo-form" class="inline">
+    <label for="tempo-what">What did you play cleanly?</label>
+    <input id="tempo-what" list="tempo-names" autocomplete="off" required>
+    <button id="tempo-save"></button>
+    <datalist id="tempo-names"></datalist>
+  </form>
+  <p id="tempo-empty" class="hint">When you can play something cleanly, save the speed here. Next time, pick it again to carry on from there.</p>
+  <ul id="tempo-list" class="rows"></ul>
+</section>
+
+<section id="view-progress" class="view">
+  <h2>Progress</h2>
+  <p id="goal-status" class="lead"></p>
+  <div class="inline">
+    <label for="goal">My target</label>
+    <select id="goal"></select>
+  </div>
+  <dl class="stats">
+    <div><dt>Weeks in a row on target</dt><dd id="stat-streak"></dd></div>
+    <div><dt>Practice this week</dt><dd id="stat-week"></dd></div>
+    <div><dt>Practice in total</dt><dd id="stat-total"></dd></div>
+  </dl>
+  <p class="hint">Any ticked block counts as a day played. Times are the planned length of the blocks you've ticked.</p>
+  <table>
+    <thead><tr id="calendar-days"></tr></thead>
+    <tbody id="calendar"></tbody>
+  </table>
+</section>
 </main>
 
 <footer>
@@ -96,6 +188,29 @@
   </div>
   <p class="hint">Signed in, your plan is saved to your account and is the same on every device. Signed out, it is saved in this browser only.</p>
 </footer>
+
+<dialog id="item-dialog" aria-labelledby="item-heading">
+  <form id="item-form" novalidate>
+    <h2 id="item-heading">Add a practice item</h2>
+    <div class="field">
+      <label for="item-title">What is it?</label>
+      <input id="item-title" autocomplete="off" placeholder="Spider exercise">
+    </div>
+    <div class="field">
+      <label for="item-minutes">Minutes</label>
+      <select id="item-minutes"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select>
+    </div>
+    <div class="field" role="group" aria-labelledby="item-days-label">
+      <span class="label" id="item-days-label">Which days?</span>
+      <div id="item-days"></div>
+    </div>
+    <p id="item-error" class="hint warn" role="alert" hidden>Give it a name and pick at least one day.</p>
+    <div class="actions">
+      <button type="button" id="item-cancel">Cancel</button>
+      <button class="primary">Add item</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="confirm" aria-labelledby="confirm-title">
   <form method="dialog">

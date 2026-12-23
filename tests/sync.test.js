@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeStates, canonical, finishedLessons, resetWeek, cleanState } from "../app/plan.js";
+import { mergeStates, canonical, lessonsIn, weekBlocks, resetWeek, cleanState } from "../app/plan.js";
 import { handlePlan } from "../api/src/plan.js";
 
 const W = "2026-12-21";
@@ -31,10 +31,16 @@ test("canonical ignores order and empty weeks", () => {
   assert.equal(canonical({ weeks: { a: { x: 1, y: 2 }, b: {} } }), canonical({ weeks: { a: { y: 2, x: 1, ticks: {} } } }));
 });
 
-test("finished lessons survive a week reset and cleaning", () => {
-  const state = cleanState(plan({ ticks: { a: true }, finished: { x: { title: "F chord", date: W, place: "Grade 2" }, bad: { title: 4 } } }));
-  resetWeek(state, W);
-  assert.deepEqual(finishedLessons(state).map((l) => l.title), ["F chord"]);
+test("lessons: the plan shows the next one for the module, and ticking on two devices combines", () => {
+  const lesson = (title, order, done) => ({ title, order, place: "Grade 1, Module 5", ...(done && { done }) });
+  const base = { ...plan({ place: "Grade 1, Module 5" }), lessons: { a: lesson("One", 1), b: lesson("Two", 2), c: lesson("Three", 3) } };
+  const mine = structuredClone(base); mine.lessons.a.done = W;
+  const theirs = structuredClone(base); theirs.lessons.b.done = W;
+  const both = cleanState(mergeStates(base, mine, theirs));
+  assert.equal(weekBlocks(both, W)[1].find((x) => x.id === "lesson").title, "Justin Guitar: Three");
+  assert.equal(weekBlocks(both, "2026-12-14")[1].find((x) => x.id === "lesson").title, "Justin Guitar lesson");
+  resetWeek(both, W);
+  assert.equal(lessonsIn(both, "Grade 1, Module 5").length, 3);
 });
 
 const as = (email) => Buffer.from(JSON.stringify({ userId: `id-${email}`, userDetails: email, userRoles: ["anonymous", "authenticated"] })).toString("base64");

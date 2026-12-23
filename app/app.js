@@ -1,16 +1,23 @@
 import {
-  DAYS, THEORY_SLOTS, BOOK_SONGS, isInBook, blocksFor, dayMinutes, tickId, dateKey, addDays, dayIndex,
-  mondayOf, settingsFor, progressFor, resetWeek, parseState, emptyState, finishedLessons,
+  DAYS, THEORY_SLOTS, BOOK_SONGS, isInBook, lengthOf, tickId, dateKey, addDays, dayIndex, mondayOf,
+  settingsFor, progressFor, resetWeek, parseState, emptyState, itemsFor, weekBlocks,
 } from "./plan.js";
+import { $, el, say, setValue } from "./dom.js";
 import { startSync } from "./sync.js";
+import { startTimer } from "./timer.js";
+import { startMetronome } from "./metronome.js";
+import { startLessons } from "./lessons.js";
+import { startSongs } from "./songs.js";
+import { startProgress } from "./progress.js";
 
 const STORE = "practice-plan";
-const $ = (id) => document.getElementById(id);
+const VIEWS = ["plan", "lessons", "songs", "metronome", "progress"];
 
-const CARRIED = ["place", "lesson", "anchor", "project"];
+const CARRIED = ["anchor", "project"];
 
 let state = load();
 let sync;
+let timer;
 let today = new Date();
 let monday = mondayOf(today);
 let selected = dayIndex(today);
@@ -39,19 +46,8 @@ function store() {
 
 const weekKey = () => dateKey(monday);
 const week = () => (state.weeks[weekKey()] ??= {});
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-let sayTimer;
-function say(text) {
-  $("message").textContent = text;
-  clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => ($("message").textContent = ""), 6000);
-}
+const thisMonday = () => mondayOf(today);
+const thisWeek = () => dateKey(thisMonday());
 
 function checkbox(id) {
   const box = el("input", { type: "checkbox", checked: !!state.weeks[weekKey()]?.ticks?.[id] });
@@ -61,25 +57,36 @@ function checkbox(id) {
     else delete ticks[id];
     save();
     renderProgress();
+    timer.refresh();
   });
   return box;
 }
 
+function startButton(day) {
+  const button = el("button", { type: "button", className: "primary start", textContent: "Start session" });
+  button.addEventListener("click", () => {
+    timer.start(weekKey(), day);
+    $("timer-pause").focus();
+  });
+  return button;
+}
+
 function renderDays() {
-  const settings = settingsFor(state, weekKey());
+  const blocks = weekBlocks(state, weekKey());
   $("days").replaceChildren(...DAYS.map((name, day) => {
     const date = addDays(monday, day);
     const section = el("section", { className: "day" },
       el("h2", {}, name, " ", el("span", { className: "date",
         textContent: date.toLocaleDateString("en-GB", { day: "numeric", month: "long" }) })),
-      el("p", { className: "length", textContent: dayMinutes(day) }),
-      el("ul", {}, ...blocksFor(day, settings).map((block) =>
+      el("p", { className: "length", textContent: `${lengthOf(blocks[day])} minutes` }),
+      startButton(day),
+      el("ul", {}, ...blocks[day].map((block) =>
         el("li", {}, el("label", { className: "block" },
           checkbox(tickId(day, block.id)),
           el("span", { className: "what" },
             el("strong", { textContent: block.title }),
             el("span", { className: "detail", textContent: block.detail })),
-          el("span", { className: "time", textContent: block.time === "Any" ? "" : `${block.time} min` }))))));
+          el("span", { className: "time", textContent: `${lengthOf([block])} min` }))))));
     section.classList.toggle("selected", day === selected);
     return section;
   }));
@@ -112,35 +119,32 @@ function renderProgress() {
     const isToday = button.classList.contains("today") ? ", today" : "";
     button.setAttribute("aria-label", `${DAYS[day]}${isToday}, ${done} of ${total} done`);
   });
+  [...$("days").querySelectorAll(".start")].forEach((button, day) => {
+    button.hidden = timer.active || progress.days[day].done === progress.days[day].total;
+    button.textContent = progress.days[day].done ? "Continue session" : "Start session";
+  });
   $("total").textContent = `${progress.done} of ${progress.total} blocks done`;
   $("bar").max = progress.total;
   $("bar").value = progress.done;
 }
 
-function renderFinished() {
-  const lessons = finishedLessons(state);
-  $("finished").hidden = !lessons.length;
-  $("finished-count").textContent = `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"} finished`;
-  $("finished-list").replaceChildren(...lessons.map(({ weekKey: key, id, title, place, date }) => {
+function renderItems() {
+  $("items").replaceChildren(...itemsFor(state, weekKey()).map((item) => {
     const remove = el("button", { type: "button", textContent: "Remove" });
-    remove.setAttribute("aria-label", `Remove ${title}`);
+    remove.setAttribute("aria-label", `Remove ${item.title}`);
     remove.addEventListener("click", () => {
-      delete state.weeks[key].finished[id];
+      if (item.from === weekKey()) delete state.items[item.id];
+      else state.items[item.id].until = weekKey(); // earlier weeks keep it
       save();
-      renderFinished();
+      render();
+      timer.refresh();
     });
-    const when = new Date(`${date}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-    return el("li", {}, el("span", {}, title, el("span", { className: "hint", textContent: [place, when].filter(Boolean).join(", ") })), remove);
+    const days = Object.keys(item.days).sort().map((d) => DAYS[d].slice(0, 3)).join(", ");
+    return el("li", {}, el("span", {}, item.title, el("span", { className: "hint", textContent: `${item.minutes} min, ${days}` })), remove);
   }));
 }
 
-// Leaves a box alone when it already matches, so the cursor doesn't jump while typing.
-function setValue(id, value) {
-  if ($(id).value !== value) $(id).value = value;
-}
-
 function renderHints(settings) {
-  $("finish").disabled = !settings.lesson.trim();
   for (const field of ["anchor", "project"]) {
     $(`${field}-hint`).hidden = !settings[field].trim() || isInBook(settings[field]);
   }
@@ -161,10 +165,21 @@ function render() {
     return box;
   }));
   renderHints(settings);
-  renderFinished();
+  renderItems();
   renderStrip();
   renderDays();
   renderProgress();
+  renderView();
+}
+
+const view = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "plan");
+
+function renderView() {
+  for (const name of VIEWS) {
+    $(`view-${name}`).classList.toggle("current", name === view());
+    $(`to-${name}`).toggleAttribute("aria-current", name === view());
+  }
+  ({ lessons, songs, metronome, progress })[view()]?.render();
 }
 
 function goTo(date) {
@@ -204,20 +219,33 @@ for (const field of CARRIED) {
     renderHints(settingsFor(state, weekKey()));
   });
 }
-$("finish").addEventListener("click", () => {
-  const { lesson, place } = settingsFor(state, weekKey());
-  (week().finished ??= {})[crypto.randomUUID()] = { title: lesson.trim(), place: place.trim(), date: dateKey(new Date()) };
-  week().lesson = "";
-  save();
-  render();
-  $("lesson").focus();
-  say(`Finished: ${lesson.trim()}. Type the next lesson when you're ready.`);
-});
 $("notes").addEventListener("input", () => { week().notes = $("notes").value; save(); });
+
+$("add-item").addEventListener("click", () => {
+  $("item-form").reset();
+  $("item-error").hidden = true;
+  $("item-dialog").showModal();
+});
+$("item-cancel").addEventListener("click", () => $("item-dialog").close());
+$("item-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const title = $("item-title").value.trim();
+  const picked = [...$("item-days").querySelectorAll("input:checked")].map((box) => box.value);
+  if (!title || !picked.length) { $("item-error").hidden = false; return; }
+  (state.items ??= {})[crypto.randomUUID()] = {
+    title, minutes: Number($("item-minutes").value), from: weekKey(), days: Object.fromEntries(picked.map((d) => [d, true])),
+  };
+  save();
+  $("item-dialog").close();
+  render();
+});
+$("item-days").append(...DAYS.map((name, day) => el("label", {}, el("input", { type: "checkbox", value: day }), name.slice(0, 3))));
+
+window.addEventListener("hashchange", () => { renderView(); window.scrollTo(0, 0); });
 
 $("print").addEventListener("click", () => window.print());
 $("reset").addEventListener("click", () =>
-  confirmWith("Reset week", `This clears the ticks and notes for the ${$("week").textContent.replace("Week", "week")}. Your phase, songs, finished lessons and other weeks stay.`, () => {
+  confirmWith("Reset week", `This clears the ticks and notes for the ${$("week").textContent.replace("Week", "week")}. Your phase, songs, lessons and other weeks stay.`, () => {
     resetWeek(state, weekKey());
     save();
     render();
@@ -265,11 +293,30 @@ document.addEventListener("visibilitychange", () => {
 
 $("songs").append(...BOOK_SONGS.map((value) => el("option", { value })));
 navigator.storage?.persist?.().catch(() => {});
+
+const shared = { get: () => state, save, thisMonday, thisWeek };
+const songs = startSongs({ ...shared, choose: (field, title) => {
+  (state.weeks[thisWeek()] ??= {})[field] = title;
+  save();
+  render();
+} });
+const lessons = startLessons({ ...shared, changed: render });
+const metronome = startMetronome(shared);
+const progress = startProgress(shared);
+timer = startTimer({
+  pending: (key, day) => weekBlocks(state, key)[day].filter((b) => !b.done),
+  finish: (key, day, id) => {
+    ((state.weeks[key] ??= {}).ticks ??= {})[tickId(day, id)] = true;
+    save();
+    renderDays();
+  },
+  changed: () => { if (timer) { renderProgress(); renderView(); } },
+});
 render();
 
 sync = startSync({
   get: () => state,
-  set: (merged) => { state = merged; store(); render(); },
+  set: (merged) => { state = merged; store(); render(); timer.refresh(); },
   show: ({ text, link, href }) => {
     $("account").replaceChildren(text, ...(link ? [" ", el("a", { href, textContent: link })] : []));
   },
