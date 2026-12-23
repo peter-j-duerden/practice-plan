@@ -3,7 +3,7 @@
 @description('Microsoft account emails that may use the plan, separated by commas.')
 param allowedUsers string
 param location string = 'uksouth'
-param siteLocation string = 'westeurope'
+param siteLocation string = 'eastus2' // West Europe refuses new customers; only the API runs here
 
 resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
   name: 'practice-plan-${uniqueString(resourceGroup().id)}'
